@@ -10,6 +10,10 @@
   let step = 1;
   let formOverride = null; // 'jugend' | 'erwachsene' | null = automatisch
   let pdfUrl = null;
+  let pdfBytes = null;
+  // Auf claude.ai läuft die Seite in einem abgeschirmten Rahmen: Downloads gehen dort nur
+  // über die Plattform, und ein PDF lässt sich nicht in einem neuen Tab öffnen.
+  const hosted = !!(window.claude && typeof window.claude.use === 'function');
 
   // ---------- Altersklassen ----------
   // Das Spieljahr beginnt am 1. Juli. Stichtag ist der 1. Januar: Jugend ist, wer im Jahr
@@ -346,6 +350,9 @@
       const bytes = await BFVFill.fill({ PDFLib, fontkit, template, fontBytes, form, data, images });
 
       // Hier würde das fertige System das PDF an den Server geben, der es per E-Mail verschickt.
+      pdfBytes = bytes;
+      $('#preview').hidden = hosted;
+      $('#dlMsg').hidden = true;
       if (pdfUrl) URL.revokeObjectURL(pdfUrl);
       pdfUrl = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
       const safe = (s) => s.normalize('NFKD').replace(/[^\w-]+/g, '');
@@ -362,6 +369,22 @@
       btn.disabled = false; btn.textContent = 'Antrag abschicken';
     }
   }
+
+  $('#download').addEventListener('click', async (e) => {
+    if (!hosted) return; // normaler Browser-Download über den Link
+    e.preventDefault();
+    const msg = $('#dlMsg');
+    const filename = e.currentTarget.download;
+    const say = (t) => { msg.textContent = t; msg.hidden = false; };
+    try {
+      const downloads = await window.claude.use('downloads');
+      if (!downloads) { say('In dieser Ansicht kann das PDF nicht gespeichert werden.'); return; }
+      await downloads.save({ filename, data: new Blob([pdfBytes], { type: 'application/pdf' }) });
+      say('Das PDF wurde gespeichert.');
+    } catch (err) {
+      say(err && err.code === 'declined' ? 'Speichern abgebrochen.' : 'Das PDF konnte hier nicht gespeichert werden.');
+    }
+  });
 
   // nur für Tests im Prototyp
   window.__bfv = { pads, go, collect, formType };
