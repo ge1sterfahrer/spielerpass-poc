@@ -164,8 +164,6 @@
       if (!w) errs.push([$('#fs-wechsel'), 'Bitte wähle eine Antwort aus.']);
       if (w === 'ja') {
         need('letzterVerein', 'Bitte gib den Namen des letzten Vereins ein.');
-        const p = val('passnummer').replace(/\D/g, '');
-        if (val('passnummer') && p.length !== 8) errs.push([wrap('passnummer'), 'Die Passnummer hat 8 Ziffern. Wenn du sie nicht kennst, lass das Feld leer.']);
         if (!$('#abmeldung').checked) errs.push([$('#chk-abmeldung'), 'Ohne diese Erlaubnis können wir den Vereinswechsel nicht beantragen.']);
       }
       if (radio('sperre') === 'ja') {
@@ -202,7 +200,7 @@
       vorname: val('vorname'), nachname: val('nachname'), geburtsdatum: val('geburtsdatum'), geschlecht: radio('geschlecht'),
       geburtsort: val('geburtsort'), staat: val('staat'),
       strasse: val('strasse'), plz: val('plz'), ort: val('ort'), email: val('email'),
-      wechsel, letzterVerein: wechsel ? val('letzterVerein') : '', passnummer: wechsel ? val('passnummer').replace(/\D/g, '') : '',
+      wechsel, letzterVerein: wechsel ? val('letzterVerein') : '',
       status: wechsel ? radio('status') : '',
       sperre, sperreVon: sperre ? val('sperreVon') : '', sperreBis: sperre ? val('sperreBis') : '',
       ausland, auslandOrt: ausland ? val('auslandOrt') : '', auslandVerein: ausland ? val('auslandVerein') : '',
@@ -250,10 +248,6 @@
     refresh();
   });
   $('#geburtsdatum').addEventListener('change', () => { formOverride = null; refresh(); });
-  $('#passnummer').addEventListener('input', (e) => {
-    const d = e.target.value.replace(/\D/g, '').slice(0, 8);
-    e.target.value = d.length > 4 ? d.slice(0, 4) + '-' + d.slice(4) : d;
-  });
   $('#plz').addEventListener('input', (e) => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 5); });
 
   // ---------- Zusammenfassung ----------
@@ -286,7 +280,7 @@
     section('Adresse und Kontakt', 2, [['Adresse', `${d.strasse}, ${d.plz} ${d.ort}`], ['E-Mail', d.email]]);
     section('Fußball', 3, [
       ['Art des Antrags', d.wechsel ? 'Vereinswechsel' : 'Erstausstellung (erster Spielerpass)'],
-      ['Letzter Verein', d.letzterVerein], ['Passnummer', d.passnummer ? d.passnummer.slice(0, 4) + '-' + d.passnummer.slice(4) : ''],
+      ['Letzter Verein', d.letzterVerein],
       ['Status', formType() === 'erwachsene' ? { amateur: 'Amateur', vertrag: 'Vertragsspieler', lizenz: 'Lizenzspieler' }[d.status] : ''],
       ['Abmeldung beim alten Verein', d.wechsel ? 'durch den SV Coburg-Ketschendorf erlaubt' : ''],
       ['Sperre / Verfahren', d.sperre ? `ja, von ${fmt(d.sperreVon)}${d.sperreBis ? ' bis ' + fmt(d.sperreBis) : ''}` : 'nein'],
