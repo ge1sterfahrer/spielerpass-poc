@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spielerpass beantragen – SV Coburg-Ketschendorf</title>
+<style>
+  :root {
+    --brand: #214e77;        /* Vereinsfarbe – hier anpassen */
+    --brand-dark: #173a5a;
+    --brand-tint: #e9eff5;
+    --ink: #161c26;
+    --muted: #5a6472;
+    --line: #d4dae3;
+    --bg: #f3f5f8;
+    --card: #fff;
+    --error: #b3261e;
+    --warn-bg: #fff6df;
+    --warn-line: #e8c15a;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 17px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  header.top { background: var(--brand); color: #fff; padding: 20px 20px 46px; }
+  header.top .in, main { max-width: 640px; margin: 0 auto; }
+  header.top .club { font-size: 14px; opacity: .85; letter-spacing: .02em; }
+  header.top h1 { margin: 2px 0 0; font-size: 26px; line-height: 1.2; }
+  main { padding: 0 14px 60px; margin-top: -30px; }
+
+  .progress { display: flex; gap: 6px; margin-bottom: 12px; padding: 0 4px; }
+  .progress i { flex: 1; height: 5px; border-radius: 3px; background: rgba(255,255,255,.35); }
+  .progress i.done { background: #fff; }
+
+  .card { background: var(--card); border-radius: var(--radius); padding: 22px 20px; box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 8px 24px rgba(0,0,0,.05); }
+  .step-no { font-size: 13px; font-weight: 600; color: var(--brand); text-transform: uppercase; letter-spacing: .06em; }
+  h2 { margin: 2px 0 6px; font-size: 22px; line-height: 1.25; }
+  h2:focus { outline: none; }
+  .lead { margin: 0 0 18px; color: var(--muted); }
+  section[data-step] { display: none; }
+  section[data-step].active { display: block; }
+
+  .field { margin-bottom: 16px; }
+  .row { display: grid; gap: 12px; grid-template-columns: 1fr 1fr; }
+  .row.plz { grid-template-columns: 110px 1fr; }
+  @media (max-width: 480px) { .row:not(.plz) { grid-template-columns: 1fr; gap: 0; } }
+  label, legend { display: block; font-weight: 600; font-size: 15px; margin-bottom: 5px; padding: 0; }
+  .hint { font-size: 14px; color: var(--muted); margin: 3px 0 0; }
+  .opt { font-weight: 400; color: var(--muted); }
+  input[type=text], input[type=email], input[type=date], input[type=tel], select {
+    width: 100%; font: inherit; color: inherit; background: #fff;
+    padding: 11px 12px; border: 1.5px solid var(--line); border-radius: 9px; min-height: 48px;
+  }
+  input:focus-visible, select:focus-visible, button:focus-visible, .seg input:focus-visible + span, canvas:focus-visible {
+    outline: 3px solid color-mix(in srgb, var(--brand) 45%, transparent); outline-offset: 1px; border-color: var(--brand);
+  }
+  .invalid input, .invalid select, .invalid .pad { border-color: var(--error); }
+  .err { color: var(--error); font-size: 14px; margin: 4px 0 0; font-weight: 500; }
+  fieldset { border: 0; padding: 0; margin: 0 0 16px; min-width: 0; }
+
+  .seg { display: flex; gap: 8px; flex-wrap: wrap; }
+  .seg label { flex: 1 1 120px; margin: 0; font-weight: 500; font-size: 16px; position: relative; }
+  .seg input { position: absolute; opacity: 0; inset: 0; }
+  .seg span { display: block; text-align: center; padding: 11px 10px; border: 1.5px solid var(--line); border-radius: 9px; cursor: pointer; min-height: 48px; background: #fff; }
+  .seg input:checked + span { background: var(--brand-tint); border-color: var(--brand); color: var(--brand-dark); font-weight: 600; }
+
+  .sub { border-left: 3px solid var(--brand-tint); padding: 2px 0 2px 14px; margin: 0 0 16px; }
+  .note { background: var(--brand-tint); border-radius: 9px; padding: 11px 13px; font-size: 15px; margin: 0 0 16px; }
+  .note.warn { background: var(--warn-bg); border: 1px solid var(--warn-line); }
+  .note button.link { font-size: inherit; }
+  [hidden] { display: none !important; }
+
+  .check { display: flex; gap: 11px; align-items: flex-start; font-weight: 400; font-size: 15.5px; margin-bottom: 12px; cursor: pointer; }
+  .check input { width: 22px; height: 22px; margin: 1px 0 0; flex: none; accent-color: var(--brand); }
+
+  .sig { margin-bottom: 20px; }
+  .sig-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .pad { position: relative; border: 1.5px dashed #9daabd; border-radius: 9px; background: #fbfcfe; aspect-ratio: 3 / 1; touch-action: none; overflow: hidden; }
+  .pad canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; touch-action: none; }
+  .pad::after { content: ""; position: absolute; left: 6%; right: 6%; bottom: 22%; border-bottom: 1px solid #c2cad6; pointer-events: none; }
+  .pad .ph { position: absolute; inset: 0; display: grid; place-items: center; color: #919cad; font-size: 15px; pointer-events: none; }
+  .pad.signed .ph { display: none; }
+
+  button { font: inherit; cursor: pointer; }
+  .link { background: none; border: 0; padding: 0; color: var(--brand); text-decoration: underline; font-size: 15px; }
+  .nav { display: flex; gap: 10px; margin-top: 22px; }
+  .btn { border-radius: 10px; padding: 13px 20px; min-height: 50px; font-weight: 600; border: 1.5px solid var(--brand); }
+  .btn.primary { background: var(--brand); color: #fff; flex: 1; }
+  .btn.primary:hover { background: var(--brand-dark); }
+  .btn.ghost { background: #fff; color: var(--brand); }
+  .btn[disabled] { opacity: .6; cursor: progress; }
+  a.btn { text-decoration: none; text-align: center; display: block; }
+
+  .summary h3 { font-size: 15px; margin: 18px 0 4px; display: flex; justify-content: space-between; align-items: baseline; color: var(--brand-dark); text-transform: uppercase; letter-spacing: .05em; }
+  .summary dl { margin: 0; border-top: 1px solid var(--line); }
+  .summary dl div { display: flex; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 15.5px; }
+  .summary dt { flex: 0 0 42%; color: var(--muted); }
+  .summary dd { margin: 0; flex: 1; overflow-wrap: anywhere; }
+  .summary img { max-height: 54px; max-width: 100%; display: block; }
+
+  .done-icon { width: 56px; height: 56px; border-radius: 50%; background: var(--brand-tint); display: grid; place-items: center; margin-bottom: 10px; }
+  .proto { font-size: 13.5px; color: var(--muted); border-top: 1px dashed var(--line); margin-top: 22px; padding-top: 12px; }
+  footer { max-width: 640px; margin: 14px auto 0; padding: 0 18px; font-size: 13.5px; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="in">
+    <div class="club">SV Coburg-Ketschendorf 1946 e.V.</div>
+    <h1>Spielerpass beantragen</h1>
+  </div>
+</header>
+
+<main>
+  <div class="progress" id="progress" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+
+  <form class="card" id="form" novalidate autocomplete="on">
+
+    <!-- 1 -->
+    <section data-step="1" class="active">
+      <div class="step-no">Schritt 1 von 5</div>
+      <h2 tabindex="-1">Wer soll spielen?</h2>
+      <p class="lead">Trag hier die Daten der Spielerin oder des Spielers ein – so, wie sie im Ausweis stehen.</p>
+
+      <div class="row">
+        <div class="field"><label for="vorname">Vorname</label><input type="text" id="vorname" autocomplete="given-name"></div>
+        <div class="field"><label for="nachname">Familienname</label><input type="text" id="nachname" autocomplete="family-name"></div>
+      </div>
+      <div class="field">
+        <label for="geburtsdatum">Geburtsdatum</label>
+        <input type="date" id="geburtsdatum" autocomplete="bday" min="1930-01-01">
+      </div>
+      <div class="note" id="formInfo" hidden>
+        <span id="formInfoText"></span>
+        <button type="button" class="link" id="formToggle"></button>
+      </div>
+      <fieldset id="fs-geschlecht">
+        <legend>Geschlecht</legend>
+        <div class="seg">
+          <label><input type="radio" name="geschlecht" value="m"><span>männlich</span></label>
+          <label><input type="radio" name="geschlecht" value="w"><span>weiblich</span></label>
+        </div>
+        <p class="hint">Der BFV-Antrag kennt nur diese beiden Angaben.</p>
+      </fieldset>
+      <div class="row">
+        <div class="field"><label for="geburtsort">Geburtsort</label><input type="text" id="geburtsort"></div>
+        <div class="field">
+          <label for="staat">Staatsangehörigkeit</label>
+          <input type="text" id="staat" value="deutsch" list="staaten">
+          <datalist id="staaten">
+            <option>deutsch</option><option>türkisch</option><option>ukrainisch</option><option>syrisch</option><option>rumänisch</option>
+            <option>polnisch</option><option>italienisch</option><option>kroatisch</option><option>griechisch</option><option>bulgarisch</option>
+            <option>kosovarisch</option><option>serbisch</option><option>afghanisch</option><option>österreichisch</option>
+          </datalist>
+        </div>
+      </div>
+      <div class="note warn" id="ausweisHinweis" hidden>
+        Bei nicht deutscher Staatsangehörigkeit braucht der BFV zusätzlich eine <strong>Kopie von Reisepass oder Personalausweis</strong>. Bitte gib sie bei deiner Trainerin oder deinem Trainer ab.
+      </div>
+    </section>
+
+    <!-- 2 -->
+    <section data-step="2">
+      <div class="step-no">Schritt 2 von 5</div>
+      <h2 tabindex="-1">Adresse und Kontakt</h2>
+      <p class="lead">Die aktuelle Wohnadresse der Spielerin oder des Spielers.</p>
+
+      <div class="field"><label for="strasse">Straße und Hausnummer</label><input type="text" id="strasse" autocomplete="street-address"></div>
+      <div class="row plz">
+        <div class="field"><label for="plz">PLZ</label><input type="text" id="plz" inputmode="numeric" maxlength="5" autocomplete="postal-code"></div>
+        <div class="field"><label for="ort">Wohnort</label><input type="text" id="ort" autocomplete="address-level2"></div>
+      </div>
+      <div class="field">
+        <label for="email">E-Mail-Adresse</label>
+        <input type="email" id="email" autocomplete="email" inputmode="email">
+        <p class="hint">Hierhin schicken wir dir eine Kopie des fertigen Antrags.</p>
+      </div>
+    </section>
+
+    <!-- 3 -->
+    <section data-step="3">
+      <div class="step-no">Schritt 3 von 5</div>
+      <h2 tabindex="-1">Bisher im Verein gespielt?</h2>
+      <p class="lead">Davon hängt ab, ob wir einen neuen Pass ausstellen lassen oder einen Vereinswechsel beantragen.</p>
+
+      <fieldset id="fs-wechsel">
+        <legend><span data-du="Hast du" data-kind="Hat dein Kind">Hast du</span> schon einmal in einem Verein Fußball gespielt?</legend>
+        <div class="seg">
+          <label><input type="radio" name="wechsel" value="nein"><span>Nein, noch nie</span></label>
+          <label><input type="radio" name="wechsel" value="ja"><span>Ja</span></label>
+        </div>
+      </fieldset>
+
+      <div class="sub" id="wechselBox" hidden>
+        <div class="field">
+          <label for="letzterVerein">Name des letzten Vereins</label>
+          <input type="text" id="letzterVerein" placeholder="z. B. TSV Musterhausen">
+        </div>
+        <div class="field">
+          <label for="passnummer">Passnummer beim letzten Verein <span class="opt">(falls bekannt)</span></label>
+          <input type="text" id="passnummer" inputmode="numeric" maxlength="9" placeholder="8 Ziffern">
+          <p class="hint">Steht auf dem alten Spielerpass. Wenn du sie nicht kennst, lass das Feld leer.</p>
+        </div>
+        <fieldset id="fs-status" hidden>
+          <legend>Dein Status beim letzten Verein</legend>
+          <div class="seg">
+            <label><input type="radio" name="status" value="amateur" checked><span>Amateur</span></label>
+            <label><input type="radio" name="status" value="vertrag"><span>Vertragsspieler</span></label>
+            <label><input type="radio" name="status" value="lizenz"><span>Lizenzspieler</span></label>
+          </div>
+          <p class="hint">Fast immer „Amateur“ – also ohne Vertrag mit dem Verein.</p>
+        </fieldset>
+        <div class="note warn">
+          <strong>Abmeldung beim alten Verein:</strong> Wir melden <span data-du="dich" data-kind="dein Kind">dich</span> dort als Spieler/in ab. Mit diesem Tag endet das Spielrecht beim alten Verein – stell den Antrag also erst nach dem letzten Spiel dort. Die Mitgliedschaft im alten Verein musst du zusätzlich selbst kündigen.
+        </div>
+        <label class="check" id="chk-abmeldung">
+          <input type="checkbox" id="abmeldung">
+          <span>Ich erlaube dem SV Coburg-Ketschendorf, die Abmeldung beim bisherigen Verein online für mich vorzunehmen.</span>
+        </label>
+        <p class="hint">Zweitspielrecht, Vertragsspieler oder ein Wechsel ohne Wartezeit (z. B. nach Umzug)? Sprich bitte vorher mit deiner Trainerin oder deinem Trainer – das klären wir persönlich.</p>
+      </div>
+
+      <fieldset id="fs-sperre">
+        <legend>Läuft ein Sportgerichtsverfahren oder <span data-du="bist du" data-kind="ist dein Kind">bist du</span> aktuell gesperrt?</legend>
+        <div class="seg">
+          <label><input type="radio" name="sperre" value="nein" checked><span>Nein</span></label>
+          <label><input type="radio" name="sperre" value="ja"><span>Ja</span></label>
+        </div>
+        <p class="hint">Zum Beispiel nach einer Roten Karte.</p>
+      </fieldset>
+      <div class="sub row" id="sperreBox" hidden>
+        <div class="field"><label for="sperreVon">Gesperrt von</label><input type="date" id="sperreVon"></div>
+        <div class="field"><label for="sperreBis">bis <span class="opt">(falls bekannt)</span></label><input type="date" id="sperreBis"></div>
+      </div>
+
+      <fieldset id="fs-ausland">
+        <legend><span data-du="Hast du" data-kind="Hat dein Kind">Hast du</span> zuletzt im Ausland gewohnt oder dort im Verein gespielt?</legend>
+        <div class="seg">
+          <label><input type="radio" name="ausland" value="nein" checked><span>Nein</span></label>
+          <label><input type="radio" name="ausland" value="ja"><span>Ja</span></label>
+        </div>
+      </fieldset>
+      <div class="sub" id="auslandBox" hidden>
+        <div class="field"><label for="auslandOrt">Letzter Wohnort im Ausland</label><input type="text" id="auslandOrt" placeholder="Ort und Land"></div>
+        <div class="field"><label for="auslandVerein">Letzter Verein im Ausland <span class="opt">(falls vorhanden)</span></label><input type="text" id="auslandVerein"></div>
+      </div>
+    </section>
+
+    <!-- 4 -->
+    <section data-step="4">
+      <div class="step-no">Schritt 4 von 5</div>
+      <h2 tabindex="-1">Unterschreiben</h2>
+      <p class="lead" id="sigLead"></p>
+
+      <div class="field" id="erzNameField" hidden>
+        <label for="erzName">Name der/des Erziehungsberechtigten</label>
+        <input type="text" id="erzName" autocomplete="name">
+      </div>
+
+      <div class="sig" id="sig-erz" hidden>
+        <div class="sig-head"><label id="lbl-erz">Unterschrift Erziehungsberechtigte/r</label><button type="button" class="link" data-clear="erz">Löschen</button></div>
+        <div class="pad"><span class="ph">Hier mit Finger oder Stift unterschreiben</span><canvas data-pad="erz" tabindex="0" aria-labelledby="lbl-erz"></canvas></div>
+      </div>
+      <div class="sig" id="sig-spieler" hidden>
+        <div class="sig-head"><label id="lbl-spieler">Unterschrift Spieler/in</label><button type="button" class="link" data-clear="spieler">Löschen</button></div>
+        <div class="pad"><span class="ph">Hier mit Finger oder Stift unterschreiben</span><canvas data-pad="spieler" tabindex="0" aria-labelledby="lbl-spieler"></canvas></div>
+        <p class="hint" id="spielerSigHint"></p>
+      </div>
+
+      <label class="check" id="chk-richtig"><input type="checkbox" id="richtig"><span>Alle Angaben sind richtig und vollständig.</span></label>
+      <label class="check" id="chk-daten"><input type="checkbox" id="daten"><span>Ich bin einverstanden, dass der Bayerische Fußball-Verband die Spielerdaten gemäß § 4 (14) der BFV-Satzung speichert und weiterverwendet.</span></label>
+    </section>
+
+    <!-- 5 -->
+    <section data-step="5">
+      <div class="step-no">Schritt 5 von 5</div>
+      <h2 tabindex="-1">Alles richtig?</h2>
+      <p class="lead">Schau bitte noch einmal drüber. Danach erstellen wir daraus den offiziellen BFV-Antrag.</p>
+      <div class="summary" id="summary"></div>
+      <p class="err" id="submitErr" hidden></p>
+    </section>
+
+    <!-- fertig -->
+    <section data-step="6">
+      <div class="done-icon" aria-hidden="true">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#214e77" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+      </div>
+      <h2 tabindex="-1">Danke, der Antrag ist fertig!</h2>
+      <p class="lead" id="doneText"></p>
+      <a class="btn primary" id="download" href="#">Antrag als PDF herunterladen</a>
+      <div class="nav" style="margin-top:10px">
+        <a class="btn ghost" id="preview" href="#" target="_blank" rel="noopener" style="flex:1">PDF ansehen</a>
+        <button type="button" class="btn ghost" id="restart" style="flex:1">Weiteren Antrag stellen</button>
+      </div>
+      <p class="proto"><strong>Prototyp:</strong> Im fertigen System sieht das Mitglied das PDF nicht. Es geht automatisch per E-Mail an das Mitglied und an den Verein. Unterschrift und Stempel des Vereins sind hier Platzhalter.</p>
+    </section>
+
+    <div class="nav" id="nav">
+      <button type="button" class="btn ghost" id="back" hidden>Zurück</button>
+      <button type="button" class="btn primary" id="next">Weiter</button>
+    </div>
+  </form>
+</main>
+
+<footer>Deine Angaben bleiben in diesem Prototyp auf deinem Gerät und werden nirgendwohin übertragen.</footer>
+
+<script src="vendor/pdf-lib.min.js"></script>
+<script src="vendor/fontkit.umd.min.js"></script>
+<script src="pdf-fill.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
